@@ -126,3 +126,14 @@ body.wx-on:has(.slide.on .hours-page) .status-banner.sb-weather { display: flex;
 .hp-holiday .hp-date, .hp-holiday .hp-off { color: #F3DADB; }
 .hp-usual { margin-top: calc(var(--u) * 1.2); font-size: calc(var(--u) * 2.7); color: #33403F; text-wrap: balance; }
 .hp-phone { font-size: calc(var(--u) * 3); font-weight: 600; color: #193C3C; }
+
+/* ---------- 1.16: the holiday icon (Luke, Dec 23 2026: layout B) ----------
+   Large, faded and still, running off the right edge past the words. The beating dot, the gold
+   edge and the light sweep stay as they were. The words keep to the left three quarters, and
+   status.js shrinks a line a little if it would still run into the icon. */
+.status-banner .sb-art { position: absolute; right: -3%; top: 50%; width: 32%; aspect-ratio: 1; transform: translateY(-50%) rotate(-8deg); opacity: 0.2; pointer-events: none; z-index: 0; }
+.status-banner .sb-art svg { display: block; width: 100%; height: 100%; }
+.status-banner.has-art .sb-text { max-width: calc(75% - var(--u) * 4.1); }
+.status-banner.has-art .sb-main, .status-banner.has-art .sb-l { white-space: nowrap; }
+.status-banner .sb-wrap { white-space: normal !important; }
+.sb-l1-tight { margin-bottom: 0; }
