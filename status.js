@@ -4,7 +4,9 @@
        and severe NWS weather alerts (red); the agenda page gets a little smaller;
      - gives sign.js ONE full-screen weather page, once per round, while severe alerts are
        in effect (several alerts share that one page);
-     - fills the status line on the clock screen (nothing posted).
+     - fills the status line on the clock screen (nothing posted);
+     - 1.15: gives sign.js one "This week's hours" page per round (hours_week in status.json,
+       from the Clerk Hub's week), and a teal "Town Hall hours change" banner on changed days.
    On a normal day nothing is added. Everything here is wrapped so that any problem
    (missing or bad status.json, an error in this file) leaves the sign as it was. */
 (function () {
@@ -69,8 +71,8 @@
     var a = alerts();
     // 1.14: a heads-up before a closure ("upcoming") gives way to a weather alert; a closure today doesn't
     var lines = d && Array.isArray(d.lines) ? d.lines.filter(function (x) { return typeof x === "string" && x; }) : null;
-    if (d && d.kind !== "upcoming") return { kind: d.kind === "holiday" ? "holiday" : "closure", main: d.main, sub: d.sub || "", lines: lines };
-    if (d && !a.length) return { kind: (d.of === "closure" ? "closure" : "holiday") + " sb-upcoming", main: d.main, sub: d.sub || "", lines: lines };
+    if (d && d.kind !== "upcoming") return { kind: d.kind === "holiday" ? "holiday" : d.kind === "hours" ? "hours" : "closure", main: d.main, sub: d.sub || "", lines: lines };
+    if (d && !a.length) return { kind: (d.of === "closure" ? "closure" : d.of === "hours" ? "hours" : "holiday") + " sb-upcoming", main: d.main, sub: d.sub || "", lines: lines };
     if (!a.length) return null;
     var more = a.length - 1 + (+data.weather_more || 0);
     return {
@@ -134,13 +136,59 @@
   // Always ONE page, however many alerts are in effect: the most severe is the headline,
   // any others are listed on the same page under "Also in effect".
   function slides() {
-    var list = alerts();
-    if (!list.length) return [];
-    var secs = Math.max(5, Math.min(120, +(data && data.weather_page_seconds) || 20));
-    return [{
-      kind: "wx", seconds: secs, alert: list[0], others: list.slice(1),
-      id: "wx|" + list.map(function (a) { return a.event + "|" + a.ends; }).join("|")
-    }];
+    var out = [], list = alerts();
+    if (list.length) {
+      var secs = Math.max(5, Math.min(120, +(data && data.weather_page_seconds) || 20));
+      out.push({
+        kind: "wx", seconds: secs, alert: list[0], others: list.slice(1),
+        id: "wx|" + list.map(function (a) { return a.event + "|" + a.ends; }).join("|")
+      });
+    }
+    // 1.15: one "This week's hours" page per round (sign.js shows it like the weather page)
+    var w = week();
+    if (w) out.push({ kind: "wx", hours: true, week: w, seconds: Math.max(5, Math.min(120, +(data && data.hours_page_seconds) || 20)),
+      id: "hours|" + JSON.stringify(w) });
+    return out;
+  }
+  function week() {
+    var w = data && data.hours_week;
+    if (!w || typeof w !== "object" || !Array.isArray(w.days) || w.days.length !== 7) return null;
+    var ok = w.days.every(function (d) { return d && typeof d.day === "string" && typeof d.date === "string"; });
+    return ok ? w : null;
+  }
+
+  // 1.15: the week's hours page. Today is marked; holidays and closed days stand out.
+  function renderHours(s) {
+    var w = s.week, today = todayIso();
+    var page = node("div", "wx-page hours-page");
+    page.appendChild(node("div", "hp-chip", "TOWN HALL HOURS"));
+    page.appendChild(node("h1", "hp-head", w.title || "This week's hours"));
+    if (w.range) page.appendChild(node("div", "hp-range", w.range));
+    var t = node("div", "hp-table");
+    var hd = node("div", "hp-row hp-th");
+    ["Day", "Office", "Phone"].forEach(function (x) { hd.appendChild(node("div", null, x)); });
+    t.appendChild(hd);
+    w.days.forEach(function (d) {
+      var row = node("div", "hp-row" + (d.date === today ? " hp-today" : "") + (d.holiday ? " hp-holiday" : "") + (d.changed ? " hp-changed" : ""));
+      var c1 = node("div", "hp-day");
+      c1.appendChild(node("div", "hp-name", d.day + (d.date === today ? " (today)" : "")));
+      c1.appendChild(node("div", "hp-date", d.label || ""));
+      row.appendChild(c1);
+      var closedAll = !d.office && !d.phone;
+      if (closedAll && d.why) {
+        var c = node("div", "hp-closed", "Closed: " + d.why);
+        row.appendChild(c);
+      } else {
+        row.appendChild(node("div", d.office ? "hp-open" : "hp-off", d.office || "Closed"));
+        row.appendChild(node("div", d.phone ? "hp-open" : "hp-off", d.phone || "Not answered"));
+      }
+      if (d.changed && !d.holiday) row.appendChild(node("div", "hp-tag", "CHANGED THIS WEEK"));
+      t.appendChild(row);
+    });
+    page.appendChild(t);
+    if (Array.isArray(w.usual) && w.usual.length) page.appendChild(node("div", "hp-usual", "Usual hours: " + w.usual.join(". ") + "."));
+    if (w.phone) page.appendChild(node("div", "hp-phone", "Questions? Call the Town Clerk: " + w.phone));
+    return page;
   }
 
   function node(tag, cls, text) {
@@ -151,6 +199,7 @@
   }
 
   function render(s, hasPostings) {
+    if (s && s.hours) return renderHours(s);
     var a = s.alert, o = office();
     var page = node("div", "wx-page");
     page.appendChild(node("div", "wx-chip", a.chip || "WEATHER ALERT"));
