@@ -8,7 +8,10 @@
      - 1.15: gives sign.js one "This week's hours" page per round (hours_week in status.json,
        from the Clerk Hub's week), and a teal "Town Hall hours change" banner on changed days;
      - 1.16: a large, faded, still holiday icon on the right of the closure and hours banners
-       (Luke's picks, layout B), and every banner line shrinks a little if it would run into it.
+       (Luke's picks, layout B), and every banner line shrinks a little if it would run into it;
+     - 1.17: when a day has two or more notices ("more" in status.json), the banner takes turns,
+       10 seconds each, rolling up to the next one (Luke's pick C, Dec 23 2026). The turn comes
+       from the shared clock, so the sign and the web view show the same notice at the same time.
    On a normal day nothing is added. Everything here is wrapped so that any problem
    (missing or bad status.json, an error in this file) leaves the sign as it was. */
 (function () {
@@ -18,6 +21,8 @@
   var TICK_MS = 5 * 1000;           // re-check the day and alert end times (same pace as sign.js)
   var STALE_MS = 20 * 60 * 1000;    // weather older than this is not shown (never an old alert)
   var MAX_PAGES = 3;
+  var TURN_MS = 10 * 1000;          // 1.17: each notice shows 10 seconds when there are two or more
+  var ROLL_MS = 350;                // 1.17: half of the roll-up (out, then in)
 
   var data = null;
   var shown = "";                   // what the banner and clock line show now
@@ -68,21 +73,35 @@
   function area() { return (data && data.weather_area) || "Vilas County"; }
   function office() { return (data && data.office) || {}; }
 
-  function banner() {
+  function one(d) {
+    var lines = Array.isArray(d.lines) ? d.lines.filter(function (x) { return typeof x === "string" && x; }) : null;
+    if (d.kind !== "upcoming") return { kind: d.kind === "holiday" ? "holiday" : d.kind === "hours" ? "hours" : "closure", main: d.main, sub: d.sub || "", lines: lines, big: d.big };
+    return { kind: (d.of === "closure" ? "closure" : d.of === "hours" ? "hours" : "holiday") + " sb-upcoming", main: d.main, sub: d.sub || "", lines: lines, big: d.big, upcoming: true };
+  }
+  function banners() {   // 1.17: every notice for today, the day's own first
     var d = today();
     var a = alerts();
+    var list = [];
+    if (d) {
+      list.push(one(d));
+      (Array.isArray(d.more) ? d.more : []).forEach(function (m) { if (m && typeof m.main === "string" && m.main) list.push(one(m)); });
+    }
     // 1.14: a heads-up before a closure ("upcoming") gives way to a weather alert; a closure today doesn't
-    var lines = d && Array.isArray(d.lines) ? d.lines.filter(function (x) { return typeof x === "string" && x; }) : null;
-    if (d && d.kind !== "upcoming") return { kind: d.kind === "holiday" ? "holiday" : d.kind === "hours" ? "hours" : "closure", main: d.main, sub: d.sub || "", lines: lines, big: d.big };
-    if (d && !a.length) return { kind: (d.of === "closure" ? "closure" : d.of === "hours" ? "hours" : "holiday") + " sb-upcoming", main: d.main, sub: d.sub || "", lines: lines, big: d.big };
-    if (!a.length) return null;
+    if (a.length) list = list.filter(function (b) { return !b.upcoming; });
+    if (list.length) return list;
+    if (!a.length) return [];
     var more = a.length - 1 + (+data.weather_more || 0);
-    return {
+    return [{
       kind: "weather",
       main: a[0].event + " for " + area(),
       sub: "National Weather Service \u00b7 until " + untilShort(a[0].ends) +
         (more > 0 ? " \u00b7 " + more + " more alert" + (more > 1 ? "s" : "") : "")
-    };
+    }];
+  }
+  function banner() {    // the notice showing now: with two or more, each gets TURN_MS in turn
+    var list = banners();
+    if (!list.length) return null;
+    return list[Math.floor(T() / TURN_MS) % list.length];
   }
 
   // ---------- 1.16: the holiday icon (Luke's picks, Dec 23 2026) ----------
@@ -292,13 +311,47 @@
     return page;
   }
 
+  // ---------- 1.17: roll up to the next notice (Luke's pick C) ----------
+  var rolling = false;
+  function still() { return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
+  function rollTo(b, done) {
+    var el = document.getElementById("statusBanner");
+    if (!el || el.hidden || still()) { setBanner(b); done(); return; }
+    rolling = true;
+    el.classList.add("sb-roll-out");
+    setTimeout(function () {
+      try {
+        setBanner(b);                                  // new words and icon, waiting below
+        el.classList.add("sb-roll-wait");
+        void el.offsetHeight;
+        el.classList.remove("sb-roll-wait");           // ...and rising into place
+      } catch (e) {}
+      setTimeout(function () { rolling = false; }, ROLL_MS);
+      done();
+    }, ROLL_MS);
+  }
+
   // ---------- keep it current ----------
+  var shownList = "";
   function update() {
+    if (rolling) return;
     try {
+      var list = banners();
       var b = banner();
       var key = b ? JSON.stringify(b) : "";
+      var listKey = JSON.stringify(list);
       if (key !== shown) {
+        var turn = shown !== "" && b && list.length > 1 && listKey === shownList;   // same notices, next turn
         shown = key;
+        shownList = listKey;
+        var after = function () {
+          var idle = document.getElementById("idleStatus");
+          if (idle) {
+            fillIdle(idle);
+            if (window.__placeIdle) window.__placeIdle();   // the clock block changed size: place it again
+          }
+        };
+        if (turn) { rollTo(b, after); return; }
         setBanner(b);
         var idle = document.getElementById("idleStatus");
         if (idle) {
@@ -306,8 +359,9 @@
           if (window.__placeIdle) window.__placeIdle();   // the clock block changed size: place it again
         }
       }
+      shownList = listKey;
     } catch (e) {
-      try { shown = ""; setBanner(null); } catch (e2) { /* leave the sign as it is */ }
+      try { shown = ""; shownList = ""; rolling = false; setBanner(null); } catch (e2) { /* leave the sign as it is */ }
     }
   }
 
@@ -335,12 +389,27 @@
     // asks for a re-check on its own tick, so the sign and the web view change together
     setData: function (j) { data = j && typeof j === "object" ? j : null; update(); },
     refresh: function () { update(); },
-    _banner: banner
+    _banner: banner,
+    _banners: banners
   };
 
   load();
   setInterval(load, LOAD_MS);
   setInterval(update, TICK_MS);
+  setInterval(function () { if (banners().length > 1) update(); }, 1000);   // 1.17: on time for each turn
+  // 1.17: keep the light sweep on the shared clock, so the sign and the web view sweep together and
+  // each turn to the next notice comes just after a sweep has left the banner
+  setInterval(function () {
+    try {
+      if (!document.getAnimations) return;
+      var want = T() % 5000;
+      document.getAnimations().forEach(function (an) {
+        if (an.animationName !== "sb-sweep" || an.currentTime == null) return;
+        var off = Math.abs(an.currentTime % 5000 - want);
+        if (off > 150 && off < 4850) an.currentTime = an.currentTime - an.currentTime % 5000 + want;
+      });
+    } catch (e) {}
+  }, 1000);
   function refit() { var el = document.getElementById("statusBanner"); if (el && !el.hidden) fitLines(el); measure(); }
   window.addEventListener("resize", function () { try { refit(); } catch (e) {} });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { try { refit(); } catch (e) {} });

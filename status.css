@@ -31,7 +31,10 @@
 .sb-l1 { font-size: calc(var(--u) * 3.4); font-weight: 700; line-height: 1.22; margin-bottom: calc(var(--u) * 0.7); }
 /* to draw the eye: a band of light sweeps across every few seconds, the gold edge pulses
    and the dot beats. Same on the days before and on the day itself. */
-@keyframes sb-sweep { 0%, 55% { transform: translateX(-120%) skewX(-20deg); } 85%, 100% { transform: translateX(320%) skewX(-20deg); } }
+/* 1.17: the sweep starts and ends fully outside the banner, so it never cuts off in a corner
+   (Luke, Dec 23). Same speed as before; it runs from 2.25 s to 4.5 s of every 5 s, and status.js
+   starts it from the shared clock, so a turn to the next notice comes just after a sweep. */
+@keyframes sb-sweep { 0%, 45% { transform: translateX(-200%) skewX(-20deg); } 90%, 100% { transform: translateX(450%) skewX(-20deg); } }
 @keyframes sb-edge { 0%, 100% { border-top-color: var(--sb-hol-edge, #A89562); } 50% { border-top-color: #FFFFFF; } }
 @keyframes sb-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.72); opacity: 0.55; } }
 .status-banner.sb-holiday::after, .status-banner.sb-closure::after, .status-banner.sb-hours::after {
@@ -121,7 +124,7 @@ body.wx-on:has(.slide.on .hours-page) .status-banner.sb-weather { display: flex;
 .hp-closed { grid-column: 2 / span 2; font-weight: 700; }
 .hp-tag { grid-column: 2 / span 2; justify-self: start; margin-top: calc(var(--u) * 0.6); padding: calc(var(--u) * 0.3) calc(var(--u) * 1.2); border-radius: calc(var(--u) * 0.7);
   background: #F1E6C4; color: #5B4A12; font-size: calc(var(--u) * 2.1); font-weight: 700; letter-spacing: 0.06em; }
-.hp-today { background: #E6F0F1; box-shadow: inset calc(var(--u) * 0.9) 0 0 #00505A; }
+.hp-today { background: #E6F0F1; box-shadow: inset 0 0 0 calc(var(--u) * 0.45) #00505A; }   /* 1.17: outlined all the way round, no one-sided edge (Luke, Dec 23) */
 .hp-holiday { background: #8A1F24; color: #fff; }
 .hp-holiday .hp-date, .hp-holiday .hp-off { color: #F3DADB; }
 .hp-usual { margin-top: calc(var(--u) * 1.2); font-size: calc(var(--u) * 2.7); color: #33403F; text-wrap: balance; }
@@ -137,3 +140,15 @@ body.wx-on:has(.slide.on .hours-page) .status-banner.sb-weather { display: flex;
 .status-banner.has-art .sb-main, .status-banner.has-art .sb-l { white-space: nowrap; }
 .status-banner .sb-wrap { white-space: normal !important; }
 .sb-l1-tight { margin-bottom: 0; }
+
+/* ---------- 1.17: two or more notices take turns, 10 seconds each (Luke, Dec 23 2026: pick C, roll up) ----------
+   The words and the icon rise out of view, the colour blends, and the next notice rises in from
+   below, like a departures board. The dot, the gold edge and the light sweep keep going. */
+.status-banner { transition: background-color 0.7s ease; }
+.status-banner .sb-text { transition: transform 0.35s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.35s ease; }
+.status-banner .sb-art { transition: translate 0.35s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.35s ease; }
+.status-banner.sb-roll-out .sb-text { transform: translateY(-110%); opacity: 0; }
+.status-banner.sb-roll-out .sb-art { translate: 0 -30%; opacity: 0; }
+.status-banner.sb-roll-wait .sb-text { transform: translateY(110%); opacity: 0; transition: none; }
+.status-banner.sb-roll-wait .sb-art { translate: 0 30%; opacity: 0; transition: none; }
+@media (prefers-reduced-motion: reduce) { .status-banner, .status-banner .sb-text, .status-banner .sb-art { transition: none !important; } }
