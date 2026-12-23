@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Town of Winchester - Official Postings</title>
+<link rel="stylesheet" href="sign.css">
+<link rel="stylesheet" href="status.css">
+</head>
+<body>
+<div class="sign" id="sign">
+  <header class="top">
+    <div class="seal-wrap"><img class="seal" src="img/seal.png" alt="Town of Winchester, Wisconsin"></div>
+    <div class="top-text">
+      <div class="top-name">Town of Winchester</div>
+      <div class="top-sub">Official Postings</div>
+    </div>
+    <div class="clock" aria-live="off">
+      <div class="clock-time" id="clockTime"></div>
+      <div class="clock-day" id="clockDay"></div>
+      <div class="clock-date" id="clockDate"></div>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <!-- two layers so slides can crossfade -->
+    <section class="slide" data-layer="a" aria-hidden="true"></section>
+    <section class="slide" data-layer="b" aria-hidden="true"></section>
+  </main>
+
+  <!-- office status banner (holidays, Clerk Hub closures, severe weather): status.js; hidden on normal days -->
+  <div class="status-banner" id="statusBanner" hidden>
+    <span class="sb-dot" aria-hidden="true"></span>
+    <div class="sb-text"><div class="sb-main"></div><div class="sb-sub"></div></div>
+  </div>
+
+  <footer class="bottom">
+    <div class="qr-wrap"><img class="qr" id="qr" src="img/qr.svg" alt=""></div>
+    <div class="portal">
+      <div class="portal-lead" id="portalLead">All agendas, minutes &amp; notices</div>
+      <div class="portal-url" id="portalLabel">records.winchesterwi.com</div>
+    </div>
+    <div class="meta">
+      <div class="counter" id="pageCount"></div>
+      <div class="counter" id="counter"></div>
+      <div class="updated" id="updated"></div>
+    </div>
+    <div class="progress" aria-hidden="true"><div class="progress-fill" id="progress"></div></div>
+    <div class="progress-dot" id="progressDot" aria-hidden="true"></div>
+  </footer>
+</div>
+
+<template id="tplInfo">
+  <div class="info">
+    <div class="eyebrow"></div>
+    <div class="group"></div>
+    <h1 class="title"></h1>
+    <div class="when"></div>
+    <div class="where"></div>
+  </div>
+</template>
+
+<script src="signtime.js"></script>
+<script src="status.js"></script>
+<script src="qrcode.js"></script>
+<script src="sign.js"></script>
+</body>
+</html>

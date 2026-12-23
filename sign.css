@@ -1,0 +1,270 @@
+/* Town of Winchester window sign */
+@font-face { font-family: "Electrolize"; src: url("fonts/electrolize-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Noto Sans"; src: url("fonts/noto-sans-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Noto Sans"; src: url("fonts/noto-sans-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: block; }
+@font-face { font-family: "Noto Sans"; src: url("fonts/noto-sans-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: block; }
+
+:root {
+  --td: #193C3C;     /* dark teal */
+  --chrome: #0F2626; /* header + footer background (deeper teal so the logo stands out) */
+  --tm: #00505A;     /* mid teal */
+  --tl: #E6F0F1;     /* light teal */
+  --tan: #F5F2EC;
+  --gold: #A59664;
+  --gold-lt: #D9CDA5; /* gold lightened for text on dark teal */
+  --ink: #142424;
+  --u: 1vmin;        /* sizing unit: everything scales with the screen */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--chrome); }
+body {
+  font-family: "Noto Sans", system-ui, sans-serif;
+  color: var(--ink);
+  cursor: none;               /* no mouse pointer on the sign... */
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+/* ...except while the mouse is moving: sign.js adds this class, then removes it after 5 seconds still */
+html.cursor-on body { cursor: default; }
+
+.sign {
+  height: 100vh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+
+/* ---------- header ---------- */
+.top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;   /* equal sides keep the name truly centered */
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  padding: calc(var(--u) * 1.3) calc(var(--u) * 2.6);
+  background: var(--chrome);
+  color: #fff;
+  border-bottom: calc(var(--u) * 0.5) solid var(--gold);
+}
+.seal-wrap { justify-self: start; }
+.seal { display: block; height: calc(var(--u) * 7.4); width: auto; }
+.top-text { text-align: center; min-width: 0; }
+.top-name {
+  font-family: "Electrolize", sans-serif;
+  font-size: calc(var(--u) * 4.2);
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.top-sub {
+  margin-top: calc(var(--u) * 0.5);
+  font-size: calc(var(--u) * 1.9);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold-lt);
+}
+.clock { justify-self: end; text-align: right; min-width: 0; }
+.clock-time { font-family: "Electrolize", sans-serif; font-size: calc(var(--u) * 3.5); line-height: 1.05; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.clock-day, .clock-date { font-size: calc(var(--u) * 1.8); line-height: 1.25; color: var(--gold-lt); font-weight: 600; white-space: nowrap; }
+.clock-day { margin-top: calc(var(--u) * 0.3); }
+
+/* ---------- stage ---------- */
+/* The backgrounds are fixed to the stage; only the heading text and the document move.
+   Portrait: the bottom row is exactly tall enough for a letter-size page at full screen width
+   (8.5 x 11 -> height = width x 1.294); the tan heading band fills whatever is left above it. */
+.stage {
+  position: relative; min-height: 0; background: #D9E3E4; overflow: hidden;
+  --page-pad: calc(var(--u) * 0.8);
+  --page-h: calc((100vw - var(--page-pad) * 2) * 1.2941 + var(--page-pad) * 2);
+}
+.stage::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0;
+  bottom: var(--page-h);
+  background: var(--tan);
+}
+.slide {
+  position: absolute; inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) var(--page-h);
+  visibility: hidden;
+  contain: layout paint;   /* keep each slide's redraws to itself */
+}
+.slide.on { visibility: visible; z-index: 2; }
+.slide.leaving { visibility: visible; z-index: 1; }
+/* the two moving parts: heading band and page area (moved by sign.js, transform only) */
+.slide .info, .slide .page-wrap, .slide .card { will-change: transform; transform-origin: 50% 50%; backface-visibility: hidden; }
+
+/* Every heading has the same five fixed rows, so nothing shifts between postings:
+   document type chip / organization / meeting type (up to 2 lines) / date / location.
+   Empty rows keep their space. Meeting type is 1.5x and the date about 1.13x the version 1.8 sizes. */
+.info {
+  display: grid;
+  grid-template-rows: calc(var(--u) * 3.6) calc(var(--u) * 3.1) calc(var(--u) * 8.9) calc(var(--u) * 3.6) calc(var(--u) * 2.9);
+  align-content: center;
+  justify-items: center;
+  padding: calc(var(--u) * 0.6) calc(var(--u) * 3.2);
+  text-align: center;
+  min-height: 0;
+  overflow: hidden;
+}
+.eyebrow {
+  align-self: center;
+  padding: calc(var(--u) * 0.5) calc(var(--u) * 1.3);
+  border-radius: calc(var(--u) * 0.7);
+  background: var(--tm);
+  color: #fff;
+  font-size: calc(var(--u) * 1.7);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.eyebrow.notice { background: #6B5D2E; }
+.group, .when, .where {
+  align-self: stretch;          /* fill the whole row, even when empty */
+  display: block;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+  padding-top: calc(var(--u) * 0.45);
+}
+.group { font-size: calc(var(--u) * 2.2); font-weight: 600; color: var(--tm); }
+.title {
+  align-self: center;
+  width: 100%;
+  max-height: 100%;
+  font-family: "Electrolize", sans-serif;
+  font-weight: 400;
+  font-size: calc(var(--u) * 5.4);   /* meeting type; sign.js shrinks a long one so it fits its row */
+  line-height: 1.12;
+  color: var(--td);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.when, .where { padding-top: calc(var(--u) * 0.1); }   /* room for letters like g and y */
+.when { font-size: calc(var(--u) * 2.6); font-weight: 600; color: var(--ink); }
+.where { font-size: calc(var(--u) * 2.2); font-weight: 400; color: var(--ink); }
+
+.page-wrap {
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--page-pad);   /* same small border on all four sides */
+}
+.page {
+  display: block;
+  /* portrait: as wide as the screen, unless the page is taller than letter size
+     (then as tall as the row allows). --r = page height / width, set by sign.js */
+  width: min(100%, calc((var(--page-h) - var(--page-pad) * 2) / var(--r, 1.2941)));
+  height: auto;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 calc(var(--u) * 0.5) 0 rgba(0, 0, 0, 0.10);
+}
+
+/* text-only card (document could not be downloaded) and idle screen */
+.card {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: calc(var(--u) * 3);
+  padding: calc(var(--u) * 5);
+}
+.card-msg { font-size: calc(var(--u) * 3.6); font-weight: 600; color: var(--td); max-width: 34ch; line-height: 1.3; text-wrap: balance; }
+.card-sub { font-size: calc(var(--u) * 2.8); color: var(--ink); max-width: 40ch; line-height: 1.4; text-wrap: balance; }
+.card-url { font-family: "Electrolize", sans-serif; font-size: calc(var(--u) * 4.4); color: var(--tm); overflow-wrap: anywhere; }
+.card-qr { width: calc(var(--u) * 30); height: calc(var(--u) * 30); padding: calc(var(--u) * 2); background: #fff; border-radius: calc(var(--u) * 1.2); }
+
+/* ---------- nothing posted: dark clock screen (also a screensaver) ---------- */
+body.idle-mode .top, body.idle-mode .bottom { display: none; }
+body.idle-mode .sign { grid-template-rows: 1fr; }
+body.idle-mode .stage { background: linear-gradient(180deg, #0F2626 0%, #0A1C1C 100%); }
+body.idle-mode .stage::before { display: none; }
+.slide.idle { display: block; }
+.idle-screen { position: absolute; inset: 0; overflow: hidden; color: #fff; }
+.idle-block {
+  /* sign.js moves this to a random spot every minute (left/top) */
+  position: absolute; left: 0; top: 0;
+  width: max-content;
+  max-width: calc(100% - 3vmin);
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  transition: opacity 700ms ease;
+}
+.idle-block.fading { opacity: 0; }
+.idle-badge {
+  position: relative;
+  width: calc(var(--u) * 34);
+  margin-bottom: calc(var(--u) * 2.2);
+}
+.idle-badge img { display: block; width: 100%; height: auto; }
+/* white logo-shaped backing, the same size as the logo and hidden behind it */
+.idle-badge .idle-backing { position: absolute; inset: 0; }
+.idle-badge .idle-logo { position: relative; }
+.idle-time { font-family: "Electrolize", sans-serif; font-size: calc(var(--u) * 17); line-height: 1; color: #F2F5F4; font-variant-numeric: tabular-nums; }
+.idle-date { font-size: calc(var(--u) * 3.4); font-weight: 600; color: var(--gold-lt); margin-top: calc(var(--u) * 1.4); }
+.idle-rule { width: 30%; margin: calc(var(--u) * 4) 0; border-top: calc(var(--u) * 0.4) solid var(--gold); opacity: 0.7; }
+.idle-msg { font-family: "Electrolize", sans-serif; font-size: calc(var(--u) * 4.4); line-height: 1.15; color: #F2F5F4; text-wrap: balance; max-width: 15ch; }
+.idle-sub { font-size: calc(var(--u) * 2.6); color: #C9D6D4; margin-top: calc(var(--u) * 1.6); max-width: 24ch; line-height: 1.4; text-wrap: balance; }
+.idle-row { display: flex; flex-direction: column; align-items: center; margin-top: calc(var(--u) * 4.5); text-align: center; }
+.idle-qr { order: 3; flex: none; width: calc(var(--u) * 19); padding: calc(var(--u) * 1.2); background: #fff; border-radius: calc(var(--u) * 1.2); margin-top: calc(var(--u) * 2.2); }
+.idle-qr img { display: block; width: 100%; height: auto; }
+.idle-lead { font-size: calc(var(--u) * 2.2); color: var(--gold-lt); font-weight: 600; }
+.idle-url { font-family: "Electrolize", sans-serif; font-size: calc(var(--u) * 3.4); margin-top: calc(var(--u) * 0.4); overflow-wrap: anywhere; }
+
+/* ---------- footer ---------- */
+.bottom {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  padding: calc(var(--u) * 1.5) calc(var(--u) * 2.6) calc(var(--u) * 1.5);
+  background: var(--chrome);
+  color: #fff;
+}
+.qr-wrap { flex: none; background: #fff; padding: calc(var(--u) * 0.7); border-radius: calc(var(--u) * 0.7); }
+.qr { display: block; width: calc(var(--u) * 8.4); height: calc(var(--u) * 8.4); }
+.portal { flex: 1; min-width: 0; }
+.portal-lead { font-size: calc(var(--u) * 1.9); color: var(--gold-lt); font-weight: 600; }
+.portal-url { margin-top: calc(var(--u) * 0.4); font-family: "Electrolize", sans-serif; font-size: calc(var(--u) * 2.9); overflow-wrap: anywhere; }
+.meta { flex: none; text-align: right; }
+.counter { font-size: calc(var(--u) * 2.1); font-weight: 600; white-space: nowrap; line-height: 1.3; }
+.counter:empty { display: none; }
+.updated { margin-top: calc(var(--u) * 0.4); font-size: calc(var(--u) * 1.6); color: #C9D6D6; white-space: nowrap; }
+.progress { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--u) * 0.6); background: rgba(255, 255, 255, 0.12); }
+.progress-fill { height: 100%; width: 100%; background: var(--gold); transform-origin: left center; transform: scaleX(0); }
+.progress-fill.run { transition: transform linear; transform: scaleX(1); }
+.progress-dot {
+  --d: calc(var(--u) * 2.4);
+  position: absolute;
+  left: 0;
+  top: calc(var(--u) * 0.3 - var(--d) / 2);
+  width: var(--d);
+  height: var(--d);
+  border-radius: 50%;
+  background: #E9DDB4;
+  border: calc(var(--u) * 0.45) solid var(--gold);
+  box-shadow: 0 0 0 calc(var(--u) * 0.6) rgba(165, 150, 100, 0.35), 0 0 calc(var(--u) * 2.2) rgba(233, 221, 180, 0.75);
+  transform: translateX(calc(var(--d) / -2));
+  opacity: 0;
+  z-index: 2;
+}
+.progress-dot.run { opacity: 1; transition: transform linear, opacity 200ms ease-out; transform: translateX(calc(100vw - var(--d) / 2)); }
+
+/* ---------- landscape screens: details on the left, page on the right ---------- */
+@media (orientation: landscape) {
+  :root { --u: 0.85vmin; }
+  .slide { grid-template-rows: none; grid-template-columns: minmax(0, 38%) 1fr; }
+  .stage::before { right: auto; bottom: 0; width: 38%; }
+  .page-wrap { padding: calc(var(--u) * 1.6) calc(var(--u) * 2.4); }
+  .page { width: auto; max-width: 100%; max-height: 100%; }
+}

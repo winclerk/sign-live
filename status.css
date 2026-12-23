@@ -1,0 +1,97 @@
+/* Town of Winchester window sign - office status banner, severe weather page and
+   clock-screen status line (status.js). Nothing here shows on a normal day. */
+
+/* ---------- banner above the footer ---------- */
+/* 1.14: bigger and brighter, so it can't be missed. Bright gold with dark text for holidays,
+   bright red with white text for closures and weather. A closure TODAY glows slowly;
+   the heads-up on the days before ("sb-upcoming") stays steady. */
+.status-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--u) * 2.6);
+  padding: calc(var(--u) * 2.6) calc(var(--u) * 3);
+  color: #fff;
+  background: #C62828;           /* weather: bright red */
+  border-top: calc(var(--u) * 0.7) solid rgba(255, 255, 255, 0.85);
+  position: relative;
+  overflow: hidden;
+}
+/* holidays and Clerk Hub closures: dark red with the Town gold edge (Luke, Dec 22) */
+.status-banner.sb-closure { background: var(--sb-hol-bg, #8A1F24); color: var(--sb-hol-ink, #FFFFFF); border-top-color: var(--sb-hol-edge, #A89562); }
+.status-banner[hidden] { display: none; }
+.status-banner.sb-holiday { background: var(--sb-hol-bg, #8A1F24); color: var(--sb-hol-ink, #FFFFFF); border-top-color: var(--sb-hol-edge, #A89562); }
+.sb-dot { flex: none; width: calc(var(--u) * 3); height: calc(var(--u) * 3); margin-top: calc(var(--u) * 0.9); border-radius: 50%; background: currentColor; }
+.sb-text { min-width: 0; }
+.sb-main { font-size: calc(var(--u) * 4.1); font-weight: 700; line-height: 1.18; text-wrap: balance; }
+.sb-sub { font-size: calc(var(--u) * 2.9); font-weight: 600; line-height: 1.28; text-wrap: balance; margin-top: calc(var(--u) * 0.5); }
+.sb-sub[hidden] { display: none; }
+.sb-l { font-size: calc(var(--u) * 2.8); font-weight: 600; line-height: 1.3; }
+.sb-l1 { font-size: calc(var(--u) * 3.4); font-weight: 700; line-height: 1.22; margin-bottom: calc(var(--u) * 0.7); }
+/* to draw the eye: a band of light sweeps across every few seconds, the gold edge pulses
+   and the dot beats. Same on the days before and on the day itself. */
+@keyframes sb-sweep { 0%, 55% { transform: translateX(-120%) skewX(-20deg); } 85%, 100% { transform: translateX(320%) skewX(-20deg); } }
+@keyframes sb-edge { 0%, 100% { border-top-color: var(--sb-hol-edge, #A89562); } 50% { border-top-color: #FFFFFF; } }
+@keyframes sb-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.72); opacity: 0.55; } }
+.status-banner.sb-holiday::after, .status-banner.sb-closure::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 30%; pointer-events: none;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0));
+  animation: sb-sweep 5s ease-in-out infinite;
+}
+.status-banner.sb-holiday, .status-banner.sb-closure { animation: sb-edge 2.5s ease-in-out infinite; }
+.status-banner .sb-dot { animation: sb-pulse 1.6s ease-in-out infinite; }
+.sb-text { position: relative; z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .status-banner, .status-banner::after, .sb-dot { animation: none !important; } .status-banner::after { display: none; } }
+
+/* while a banner shows, the agenda page is smaller by the banner's height (status.js measures it) */
+body.has-banner .stage {
+  --page-h: calc((100vw - var(--page-pad) * 2) * 1.2941 + var(--page-pad) * 2 - var(--banner-h, calc(var(--u) * 15)));
+}
+body.idle-mode .status-banner { display: none; }
+body.wx-on .status-banner.sb-weather { display: none; }   /* on the weather page itself */
+body.wx-on .status-banner { box-shadow: inset 0 calc(var(--u) * 0.4) 0 rgba(255, 255, 255, 0.45); }   /* a closure banner under the red weather page */
+
+/* ---------- full-screen severe weather page (in the rotation) ---------- */
+.slide.wx { display: block; }
+.wx-page {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: calc(var(--u) * 3.3);
+  padding: calc(var(--u) * 7) calc(var(--u) * 6.7);
+  background: #A4262C;
+  color: #fff;
+  text-align: center;
+}
+.wx-chip {
+  padding: calc(var(--u) * 0.9) calc(var(--u) * 2.2);
+  border-radius: calc(var(--u) * 0.9);
+  background: rgba(255, 255, 255, 0.18);
+  font-size: calc(var(--u) * 2.05); font-weight: 700; letter-spacing: 0.16em;
+}
+.wx-head {
+  font-family: "Electrolize", sans-serif; font-weight: 400;
+  font-size: calc(var(--u) * 8.1); line-height: 1.08;
+  text-wrap: balance; overflow-wrap: anywhere;
+}
+.wx-sub { font-size: calc(var(--u) * 3.5); font-weight: 600; line-height: 1.35; text-wrap: balance; }
+.wx-also { display: flex; flex-direction: column; gap: calc(var(--u) * 0.6); padding: calc(var(--u) * 1.6) calc(var(--u) * 3); border-radius: calc(var(--u) * 1.2); background: rgba(0, 0, 0, 0.18); font-size: calc(var(--u) * 2.8); font-weight: 600; line-height: 1.3; }
+.wx-also-label { font-size: calc(var(--u) * 1.95); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.88; }
+.wx-rule { width: 30%; border-top: calc(var(--u) * 0.37) solid rgba(255, 255, 255, 0.55); margin: calc(var(--u) * 1.1) 0; }
+.wx-facts { display: flex; flex-direction: column; gap: calc(var(--u) * 2.2); font-size: calc(var(--u) * 2.8); line-height: 1.4; }
+.wx-fact dt { font-size: calc(var(--u) * 1.95); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.88; }
+.wx-fact dd { margin: 0; }
+.wx-foot { margin-top: calc(var(--u) * 1.8); font-size: calc(var(--u) * 2.4); opacity: 0.92; }
+
+/* ---------- clock screen (nothing posted): status line under the date ---------- */
+.idle-status {
+  margin-top: calc(var(--u) * 3.3);
+  display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 0.55);
+  padding: calc(var(--u) * 1.85) calc(var(--u) * 3.3);
+  border-radius: calc(var(--u) * 1.85);
+  max-width: calc(var(--u) * 74);
+  background: #8A1F24; color: #fff;
+}
+.idle-status[hidden] { display: none; }
+.idle-status.sb-holiday { background: var(--sb-hol-bg, #8A1F24); color: var(--sb-hol-ink, #FFFFFF); }
+.is-l1 { font-size: calc(var(--u) * 2.8); font-weight: 700; }
+.is-main { font-size: calc(var(--u) * 3.15); font-weight: 700; line-height: 1.25; text-wrap: balance; }
+.is-sub { font-size: calc(var(--u) * 2.3); font-weight: 600; line-height: 1.3; text-wrap: balance; }
