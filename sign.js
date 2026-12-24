@@ -3,7 +3,7 @@
    page of every posted document. No internet needed here: everything is local. */
 (function () {
   "use strict";
-  window.SIGN_VERSION = "1.17 notices take turns, after 1.16 holiday icons and line limits, after 1.15 week's hours from the Clerk Hub, after 1.14 closure banner lines and a QR code for each document (after 1.13 shared clock with the web view)";
+  window.SIGN_VERSION = "1.18 phone under the hours, note last, after 1.17 notices take turns, after 1.16 holiday icons and line limits, after 1.15 week's hours from the Clerk Hub, after 1.14 closure banner lines and a QR code for each document (after 1.13 shared clock with the web view)";
 
   var PLAYLIST_URL = "playlist.json";
   var CHECK_MS = 60 * 1000;            // look for new content every minute
