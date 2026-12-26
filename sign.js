@@ -3,7 +3,7 @@
    page of every posted document. No internet needed here: everything is local. */
 (function () {
   "use strict";
-  window.SIGN_VERSION = "1.18 phone under the hours, note last, after 1.17 notices take turns, after 1.16 holiday icons and line limits, after 1.15 week's hours from the Clerk Hub, after 1.14 closure banner lines and a QR code for each document (after 1.13 shared clock with the web view)";
+  window.SIGN_VERSION = "1.19 hours page redrawn, documents zoomed to the printed part, after 1.18 phone under the hours, note last, after 1.17 notices take turns, after 1.16 holiday icons and line limits, after 1.15 week's hours from the Clerk Hub, after 1.14 closure banner lines and a QR code for each document (after 1.13 shared clock with the web view)";
 
   var PLAYLIST_URL = "playlist.json";
   var CHECK_MS = 60 * 1000;            // look for new content every minute
@@ -233,7 +233,7 @@
     img.src = s.page;
     // fully decode the page before the fade starts, so the fade never stutters
     var ready = (img.decode ? img.decode() : new Promise(function (res, rej) { img.onload = res; img.onerror = rej; }))
-      .then(function () { if (img.naturalWidth) img.style.setProperty("--r", img.naturalHeight / img.naturalWidth); });
+      .then(function () { if (img.naturalWidth) { img.style.setProperty("--r", img.naturalHeight / img.naturalWidth); zoomToPrint(wrap, img); } });
     return ready.catch(function () {
       needsRefetch = true;
       wrap.replaceWith(cardFor("This document is posted online.", "Scan the code or visit the address below to read it."));
@@ -241,6 +241,76 @@
       // wait two frames so the new layer is painted before it starts fading in
       return new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); });
     });
+  }
+
+  // 1.19: zoom a page to its printed part (Luke, Dec 25-26 2026). The blank paper above and below
+  // the writing is trimmed to a 1/4-inch edge; the side borders stay. If the page then reaches the
+  // full width with room to spare, that room goes back as paper, split evenly top and bottom, so
+  // the white page fills its space and the writing sits in the middle. Tiny specks from a scanner
+  // (under 12 dark pixels, more than 1/2 inch from any writing) don't count as writing.
+  // Without a banner a letter page already fills the width, so it looks just as before.
+  // Anything that goes wrong leaves the page as it was (the whole page, as in 1.18).
+  var printCache = {};
+  function printedPart(img) {   // {top, bottom} blank pixels to trim, or null
+    var key = img.currentSrc || img.src;
+    if (key in printCache) return printCache[key];
+    var res = null;
+    try {
+      var w = img.naturalWidth, h = img.naturalHeight, sc = Math.min(1, 1600 / w);
+      var cw = Math.round(w * sc), ch = Math.round(h * sc);
+      var c = document.createElement("canvas"); c.width = cw; c.height = ch;
+      var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cw, ch); g.drawImage(img, 0, 0, cw, ch);
+      var d = g.getImageData(0, 0, cw, ch).data, rows = new Array(ch);
+      for (var y = 0; y < ch; y++) {
+        var n = 0;
+        for (var x = 0, o = y * cw * 4; x < cw; x++, o += 4) if (d[o] * 0.299 + d[o + 1] * 0.587 + d[o + 2] * 0.114 < 200) n++;
+        rows[y] = n;
+      }
+      var runs = [], st = -1, sum = 0;
+      for (y = 0; y <= ch; y++) {
+        var v = y < ch ? rows[y] : 0;
+        if (v && st < 0) { st = y; sum = 0; }
+        if (v) sum += v;
+        if (!v && st >= 0) { runs.push([st, y - 1, sum]); st = -1; }
+      }
+      var ppi = cw / 8.5, speck = 12 * (cw / 1200) * (cw / 1200);
+      var keep = runs.filter(function (r, i) {
+        if (r[2] >= speck) return true;
+        for (var j = 0; j < runs.length; j++) if (j !== i && Math.min(Math.abs(r[0] - runs[j][1]), Math.abs(runs[j][0] - r[1])) <= ppi / 2) return true;
+        return false;
+      });
+      if (keep.length) {
+        var edge = ppi / 4;
+        res = { top: Math.max(0, keep[0][0] - edge) / sc, bottom: Math.max(0, ch - 1 - keep[keep.length - 1][1] - edge) / sc };
+        if (res.top + res.bottom < 1) res = null;
+      }
+    } catch (e) { res = null; }
+    printCache[key] = res;
+    return res;
+  }
+  function zoomToPrint(wrap, img) {
+    var cut = printedPart(img);
+    if (!cut) return;
+    var crop = el("div", "page-crop");
+    img.className = "";
+    img.replaceWith(crop); crop.appendChild(img);
+    var last = "";
+    function size() {
+      var cs = getComputedStyle(wrap);
+      var W = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var H = wrap.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      if (!(W > 0 && H > 0) || W + "x" + H === last) return;
+      last = W + "x" + H;
+      var nw = img.naturalWidth, nh = img.naturalHeight, inner = nh - cut.top - cut.bottom;
+      var k = Math.min(W / nw, H / inner);
+      var showH = Math.min(nh, H / k), spare = showH - inner;
+      var top = Math.max(0, cut.top - spare / 2);
+      if (top + showH > nh) top = nh - showH;
+      crop.style.width = nw * k + "px"; crop.style.height = showH * k + "px";
+      img.style.width = nw * k + "px"; img.style.marginTop = (-top * k) + "px";
+    }
+    size();
+    if (window.ResizeObserver) new ResizeObserver(size).observe(wrap);   // a banner comes or goes
   }
 
   // Nothing posted: no header or footer, just the logo, a big clock and how to find postings.
@@ -440,9 +510,9 @@
 
   function updateFooter(s) {
     // bottom right, top to bottom: Page x of y / Posting x of y / Updated ...
-    if (s && !s.item) s = s.kind === "wx" ? { wx: true } : null;   // weather page or clock screen: no posting
+    if (s && !s.item) s = s.kind === "wx" ? { wx: true, hours: !!s.hours } : null;   // weather or hours page, or clock screen: no posting
     $("pageCount").textContent = s && s.pageCount > 1 ? "Page " + s.pageNo + " of " + s.pageCount : "";
-    $("counter").textContent = s && s.wx ? "Town Hall notice" : s && s.itemCount > 1 ? "Posting " + s.itemPos + " of " + s.itemCount : "";
+    $("counter").textContent = s && s.wx ? (s.hours ? "Town Hall Hours" : "Town Hall notice") : s && s.itemCount > 1 ? "Posting " + s.itemPos + " of " + s.itemCount : "";
     var checked = status && status.checked ? new Date(status.checked) : null;
     $("updated").textContent = checked && !isNaN(checked) ? "Updated " + fmtShort(checked) + ", " + fmtTime(checked) : "";
     // QR code: opens this exact document when there is one, otherwise the portal
@@ -452,7 +522,7 @@
     var want = doc || "img/qr.svg";
     if (qr.getAttribute("src") !== want) { qr.parentNode.style.display = ""; qr.src = want; }
     lead.textContent = doc ? "View this document online" : "All agendas, minutes & notices";
-    $("portalLabel").textContent = doc ? "Scan with your phone camera" : settings.portalLabel;
+    $("portalLabel").textContent = doc ? "Scan with your phone" : settings.portalLabel;
   }
 
   function startProgress() {

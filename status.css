@@ -104,31 +104,66 @@ body.wx-on .status-banner { box-shadow: inset 0 calc(var(--u) * 0.4) 0 rgba(255,
 /* ---------- 1.15: "This week's hours" page (in the rotation, shown like the weather page) ---------- */
 /* the weather banner stays up on this page (it only steps aside on the weather page itself) */
 body.wx-on:has(.slide.on .hours-page) .status-banner.sb-weather { display: flex; }
+/* 1.19: redrawn (Luke's design A, Dec 25-26 2026). status.js sets --k (everything) and --kv (row
+   height and spacing) so the page fills its space, with or without a banner. */
 .wx-page.hours-page {
-  background: #F5F2EC; color: #142424;
-  justify-content: flex-start; gap: calc(var(--u) * 1.6);
-  padding: calc(var(--u) * 4) calc(var(--u) * 3) calc(var(--u) * 3);
+  background: #F5F2EC; color: #142424; justify-content: center; overflow: hidden;
+  --k: 1; --kv: 1;
+  gap: calc(var(--u) * var(--gap) * var(--k) * var(--kv));
+  padding: calc(var(--u) * 3 * var(--k)) calc(var(--u) * 3);
+  --gap: 1.8; --chip: 2.4; --head: 7.8; --range: 3.6; --th: 2.7; --thpad: 1.6; --rpad: 3; --val: 3.8; --dayb: 4.1; --days: 3; --tag: 2.1;
 }
-.hp-chip { background: #00505A; color: #fff; padding: calc(var(--u) * 0.9) calc(var(--u) * 2.2); border-radius: calc(var(--u) * 0.9);
-  font-size: calc(var(--u) * 2.2); font-weight: 700; letter-spacing: 0.14em; }
-.hp-head { font-family: "Electrolize", sans-serif; font-weight: 400; font-size: calc(var(--u) * 7.4); line-height: 1.08; color: #193C3C; }
-.hp-range { font-size: calc(var(--u) * 3.5); font-weight: 600; text-wrap: balance; }
-.hp-table { width: 100%; margin-top: calc(var(--u) * 1.6); background: #fff; border: 1px solid #D9E1DF; border-radius: calc(var(--u) * 1.4); overflow: hidden; text-align: left; }
-.hp-row { display: grid; grid-template-columns: 28% minmax(0, 1fr) minmax(0, 1fr); align-items: center; column-gap: calc(var(--u) * 2);
-  padding: calc(var(--u) * 1.9) calc(var(--u) * 3); border-top: 1px solid #E3E8E7; font-size: calc(var(--u) * 3.3); }
-.hp-th { background: #193C3C; color: #fff; border-top: 0; font-size: calc(var(--u) * 2.6); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding-block: calc(var(--u) * 1.6); }
-.hp-name { font-weight: 700; font-size: calc(var(--u) * 3.5); line-height: 1.2; }
-.hp-date { font-size: calc(var(--u) * 2.6); color: #4A5A59; }
+body.has-banner .wx-page.hours-page { --gap: 1.3; --chip: 2; --head: 6.4; --range: 3; --th: 2.3; --thpad: 1.2; --rpad: 2; --val: 3.1; --dayb: 3.3; --days: 2.6; --tag: 1.9; }
+.wx-page.hours-page.hp-seven { --rpad: 2.1; --val: 3.5; --dayb: 3.7; }
+body.has-banner .wx-page.hours-page.hp-seven { --rpad: 1.3; --val: 2.9; --dayb: 3; }
+.wx-page.hours-page.hp-fitting { justify-content: flex-start; }
+.wx-page.hours-page > * { flex-shrink: 0; }   /* nothing squeezes: the table keeps every row */
+.hp-chip { background: #00505A; color: #fff; border-radius: calc(var(--u) * 0.9); font-weight: 700; letter-spacing: 0.14em;
+  font-size: calc(var(--u) * var(--chip) * var(--k)); padding: calc(var(--u) * 0.4 * var(--chip) * var(--k)) calc(var(--u) * var(--chip) * var(--k)); }
+.hp-head { font-family: "Electrolize", sans-serif; font-weight: 400; color: #193C3C; line-height: 1.08; font-size: calc(var(--u) * var(--head) * var(--k)); }
+.hp-range { font-weight: 600; line-height: 1.3; font-size: calc(var(--u) * var(--range) * var(--k)); }
+.hp-table { width: 100%; background: #fff; border: 1px solid #D9E1DF; border-radius: calc(var(--u) * 1.4); overflow: hidden; text-align: left; }
+.hp-row { display: grid; grid-template-columns: 36% minmax(0, 1fr) minmax(0, 1fr); align-items: center; column-gap: calc(var(--u) * 2);
+  border-top: 1px solid #E3E8E7; line-height: 1.25;
+  padding: calc(var(--u) * var(--rpad) * var(--k) * var(--kv)) calc(var(--u) * 3); font-size: calc(var(--u) * var(--val) * var(--k)); }
+.hp-row > * { align-self: center; }   /* every cell centered top to bottom in its row */
+.hp-th { background: #193C3C; color: #fff; border-top: 0; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  font-size: calc(var(--u) * var(--th) * var(--k)); padding-block: calc(var(--u) * var(--thpad) * var(--k) * var(--kv)); }
+.hp-day, .hp-cell span, .hp-tag, .hp-closed, .hp-usual div, .hp-phone { white-space: nowrap; }
+.hp-name { font-weight: 700; font-size: calc(var(--u) * var(--dayb) * var(--k)); }   /* day name, then the date under it */
+.hp-date { color: #4A5A59; font-size: calc(var(--u) * var(--days) * var(--k)); line-height: 1.2; }
 .hp-open { font-weight: 700; }
 .hp-off { color: #5C6B6A; }
 .hp-closed { grid-column: 2 / span 2; font-weight: 700; }
-.hp-tag { grid-column: 2 / span 2; justify-self: start; margin-top: calc(var(--u) * 0.6); padding: calc(var(--u) * 0.3) calc(var(--u) * 1.2); border-radius: calc(var(--u) * 0.7);
-  background: #F1E6C4; color: #5B4A12; font-size: calc(var(--u) * 2.1); font-weight: 700; letter-spacing: 0.06em; }
-.hp-today { background: #E6F0F1; box-shadow: inset 0 0 0 calc(var(--u) * 0.45) #00505A; }   /* 1.17: outlined all the way round, no one-sided edge (Luke, Dec 23) */
-.hp-holiday { background: #8A1F24; color: #fff; }
-.hp-holiday .hp-date, .hp-holiday .hp-off { color: #F3DADB; }
-.hp-usual { margin-top: calc(var(--u) * 1.2); font-size: calc(var(--u) * 2.7); color: #33403F; text-wrap: balance; }
-.hp-phone { font-size: calc(var(--u) * 3); font-weight: 600; color: #193C3C; }
+.hp-cell { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: calc(var(--u) * 0.7 * var(--k)); }
+.hp-tag { display: inline-block; font-style: normal; background: #F1E6C4; color: #5B4A12; font-weight: 700; letter-spacing: 0.05em; line-height: 1.3;
+  font-size: calc(var(--u) * var(--tag) * var(--k)); padding: calc(var(--u) * 0.25) calc(var(--u) * 0.9); border-radius: calc(var(--u) * 0.6); }
+.hp-teal { background: #00505A; color: #fff; }   /* a change of hours, the hours banner's teal */
+.hp-teal .hp-date, .hp-teal .hp-off { color: #CFE3E5; }
+.hp-red { background: #8A1F24; color: #fff; }    /* closed, the closure banner's dark red */
+.hp-red .hp-date, .hp-red .hp-off { color: #F3DADB; }
+/* today: a gold outline all the way round, in the table's shape where it sits (rounded bottom
+   corners on the last row, rounded top corners on the first, square between), and three small
+   pulses, 5 seconds apart, once the page is up */
+.hp-today { box-shadow: inset 0 0 0 calc(var(--u) * 0.6) #A89562; border-top-color: transparent; --R: calc(var(--u) * 1.4 - 1px); }
+.hp-today + .hp-row { border-top-color: transparent; }
+.hp-today:not(.hp-teal):not(.hp-red) { background: #FBF7EA; }
+.hp-today:last-child { border-radius: 0 0 var(--R) var(--R); }
+.hp-th + .hp-today { border-radius: var(--R) var(--R) 0 0; }
+.slide.on .hp-today { animation: hp-pulse 5s ease-out 1.2s 3 both; }
+@keyframes hp-pulse {
+  0%, 30%, 100% { box-shadow: inset 0 0 0 calc(var(--u) * 0.6) #A89562, inset 0 0 0 0 rgba(168, 149, 98, 0); }
+  12% { box-shadow: inset 0 0 0 calc(var(--u) * 0.95) #A89562, inset 0 0 calc(var(--u) * 3) rgba(168, 149, 98, 0.55); }
+}
+@media (prefers-reduced-motion: reduce) { .slide.on .hp-today { animation: none; } }
+/* the normal hours and the phone line: one size on every version of the screen */
+.hp-usual { align-self: stretch; color: #33403F; line-height: 1.3; font-size: calc(var(--u) * 3); }
+.hp-phone { align-self: stretch; font-weight: 600; color: #193C3C; font-size: calc(var(--u) * 3.3); }
+
+/* ---------- 1.19: a document zoomed to its printed part (sign.js sizes it) ---------- */
+.page-crop { display: block; overflow: hidden; background: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 calc(var(--u) * 0.5) 0 rgba(0, 0, 0, 0.10); }
+.page-crop img { display: block; }
 
 /* ---------- 1.16: the holiday icon (Luke, Dec 23 2026: layout B) ----------
    Large, faded and still, running off the right edge past the words. The beating dot, the gold
