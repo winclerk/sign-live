@@ -164,6 +164,11 @@ body.has-banner .wx-page.hours-page.hp-seven { --rpad: 1.3; --val: 2.9; --dayb: 
 .page-crop { display: block; overflow: hidden; background: #fff;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 calc(var(--u) * 0.5) 0 rgba(0, 0, 0, 0.10); }
 .page-crop img { display: block; }
+/* 1.20: the page area never widens past the screen to fit a zoomed page (in 1.19 it did, so a
+   zoomed page ran off the right edge and showed more border on the left) */
+.slide { grid-template-columns: minmax(0, 1fr); }
+.slide > .page-wrap { min-width: 0; }
+.page-crop { flex: none; }
 
 /* ---------- 1.16: the holiday icon (Luke, Dec 23 2026: layout B) ----------
    Large, faded and still, running off the right edge past the words. The beating dot, the gold

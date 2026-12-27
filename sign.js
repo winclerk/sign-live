@@ -3,7 +3,7 @@
    page of every posted document. No internet needed here: everything is local. */
 (function () {
   "use strict";
-  window.SIGN_VERSION = "1.19 hours page redrawn, documents zoomed to the printed part, after 1.18 phone under the hours, note last, after 1.17 notices take turns, after 1.16 holiday icons and line limits, after 1.15 week's hours from the Clerk Hub, after 1.14 closure banner lines and a QR code for each document (after 1.13 shared clock with the web view)";
+  window.SIGN_VERSION = "1.20 zoomed documents centered, after 1.19 hours page redrawn, documents zoomed to the printed part, after 1.18 phone under the hours, note last, after 1.17 notices take turns, after 1.16 holiday icons and line limits, after 1.15 week's hours from the Clerk Hub, after 1.14 closure banner lines and a QR code for each document (after 1.13 shared clock with the web view)";
 
   var PLAYLIST_URL = "playlist.json";
   var CHECK_MS = 60 * 1000;            // look for new content every minute
@@ -297,7 +297,9 @@
     var last = "";
     function size() {
       var cs = getComputedStyle(wrap);
-      var W = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      // 1.20: the width comes from the slide, never from the page area itself: the page area
+      // widens to fit what is in it, so measuring it made the zoomed page grow past the right edge
+      var W = Math.min(wrap.clientWidth, wrap.parentNode ? wrap.parentNode.clientWidth : wrap.clientWidth) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
       var H = wrap.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
       if (!(W > 0 && H > 0) || W + "x" + H === last) return;
       last = W + "x" + H;
