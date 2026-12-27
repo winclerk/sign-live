@@ -13,6 +13,7 @@
        10 seconds each, rolling up to the next one (Luke's pick C, Dec 23 2026). The turn comes
        from the shared clock, so the sign and the web view show the same notice at the same time.
      - 1.19: the hours page redrawn and grown to fill its space (Luke, Dec 25-26 2026).
+     - 1.21: the hours page shows 20 seconds (Luke, Dec 26 2026).
    On a normal day nothing is added. Everything here is wrapped so that any problem
    (missing or bad status.json, an error in this file) leaves the sign as it was. */
 (function () {
@@ -226,7 +227,7 @@
     }
     // 1.15: one "This week's hours" page per round (sign.js shows it like the weather page)
     var w = week();
-    if (w) out.push({ kind: "wx", hours: true, week: w, seconds: Math.max(5, Math.min(120, +(data && data.hours_page_seconds) || 15)),
+    if (w) out.push({ kind: "wx", hours: true, week: w, seconds: Math.max(5, Math.min(120, +(data && data.hours_page_seconds) || 20)),
       id: "hours|" + JSON.stringify(w) });
     return out;
   }
