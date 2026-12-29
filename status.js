@@ -14,6 +14,9 @@
        from the shared clock, so the sign and the web view show the same notice at the same time.
      - 1.19: the hours page redrawn and grown to fill its space (Luke, Dec 25-26 2026).
      - 1.21: the hours page shows 20 seconds (Luke, Dec 26 2026).
+     - 1.24: one "Meetings coming up" page per round (coming_up in status.json): meetings on the
+       Clerk's calendar with no agenda posted yet, up to six on one list (Luke's pick A, Dec 28 2026).
+       No meetings, no page.
    On a normal day nothing is added. Everything here is wrapped so that any problem
    (missing or bad status.json, an error in this file) leaves the sign as it was. */
 (function () {
@@ -229,7 +232,20 @@
     var w = week();
     if (w) out.push({ kind: "wx", hours: true, week: w, seconds: Math.max(5, Math.min(120, +(data && data.hours_page_seconds) || 20)),
       id: "hours|" + JSON.stringify(w) });
+    // 1.24: one "Meetings coming up" page per round
+    var cu = comingUp();
+    if (cu.length) out.push({ kind: "wx", coming: true, meetings: cu,
+      seconds: Math.max(5, Math.min(120, +(data && data.coming_up_page_seconds) || 20)),
+      id: "coming|" + JSON.stringify(cu) });
     return out;
+  }
+  function comingUp() {   // 1.24: meetings from today on (one whose day has passed drops off at midnight)
+    var list = data && Array.isArray(data.coming_up) ? data.coming_up : [], t = todayIso();
+    var until = data && data.coming_up_until ? Date.parse(data.coming_up_until) : NaN;   // a short preview ends here
+    if (!isNaN(until) && T() >= until) return [];
+    return list.filter(function (m) {
+      return m && typeof m.title === "string" && m.title && typeof m.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(m.date) && m.date >= t;
+    }).slice(0, 6);
   }
   function week() {
     var w = data && data.hours_week;
@@ -350,8 +366,73 @@
     return e;
   }
 
+  // 1.24: "Meetings coming up" (Luke's pick A, Dec 28 2026): one list, soonest first; each meeting has
+  // a date block, its name, time and place, and an "Agenda not posted yet" tag. Grows or shrinks to fit.
+  var WD = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+  var MO = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+  function renderComing(s) {
+    var page = node("div", "wx-page cu-page");
+    page.appendChild(node("div", "cu-chip", "COMING UP"));
+    page.appendChild(node("h1", "cu-head", "Meetings coming up"));
+    page.appendChild(node("div", "cu-sub", "Agendas aren\u2019t posted yet for these meetings"));
+    var list = node("div", "cu-list");
+    (s.meetings || []).forEach(function (m) {
+      var p = m.date.split("-"), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2], 12));
+      var row = node("div", "cu-row");
+      var dt = node("div", "cu-date");
+      dt.appendChild(node("span", null, WD[d.getUTCDay()]));
+      dt.appendChild(node("b", null, String(d.getUTCDate())));
+      dt.appendChild(node("span", null, MO[d.getUTCMonth()]));
+      row.appendChild(dt);
+      var tx = node("div", "cu-text");
+      tx.appendChild(node("div", "cu-name", m.title));
+      var when = [m.time, m.location].filter(function (x) { return typeof x === "string" && x; }).join(" \u00b7 ");
+      if (when) tx.appendChild(node("div", "cu-when", when));
+      tx.appendChild(node("div", "cu-tag", "AGENDA NOT POSTED YET"));
+      row.appendChild(tx);
+      list.appendChild(row);
+    });
+    page.appendChild(list);
+    var note = node("div", "cu-note");
+    note.appendChild(node("div", null, "Each agenda is posted on this sign"));
+    note.appendChild(node("div", null, "and at records.winchesterwi.com when it\u2019s ready."));
+    page.appendChild(note);
+    var ph = office().phone;
+    if (ph) page.appendChild(node("div", "cu-phone", "Questions? Call the Town Clerk: " + ph));
+    fitComingWhenShown(page);
+    return page;
+  }
+  function fitComingWhenShown(page) {   // largest size (up to the design size) at which everything fits
+    var last = "";
+    function fits() {
+      if (page.scrollHeight > page.clientHeight + 1) return false;
+      var cells = page.querySelectorAll(".cu-name, .cu-when, .cu-note div, .cu-phone, .cu-head");
+      for (var i = 0; i < cells.length; i++) if (cells[i].scrollWidth > cells[i].clientWidth + 1) return false;
+      return true;
+    }
+    function run() {
+      if (!page.isConnected || !page.clientHeight) return;
+      var key = page.clientWidth + "x" + page.clientHeight;
+      if (key === last) return;
+      last = key;
+      try {
+        var lo = 0.45, hi = 1;
+        page.style.setProperty("--k", hi);
+        if (fits()) return;
+        page.style.setProperty("--k", lo);
+        if (!fits()) return;
+        for (var n = 0; n < 12; n++) { var mid = (lo + hi) / 2; page.style.setProperty("--k", mid.toFixed(4)); if (fits()) lo = mid; else hi = mid; }
+        page.style.setProperty("--k", lo.toFixed(4));
+      } catch (e) { /* keep the page at its base size */ }
+    }
+    if (window.ResizeObserver) new ResizeObserver(run).observe(page);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { last = ""; run(); });
+    requestAnimationFrame(function () { requestAnimationFrame(run); });
+  }
+
   function render(s, hasPostings) {
     if (s && s.hours) return renderHours(s);
+    if (s && s.coming) return renderComing(s);
     var a = s.alert, o = office();
     var page = node("div", "wx-page");
     page.appendChild(node("div", "wx-chip", a.chip || "WEATHER ALERT"));

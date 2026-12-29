@@ -192,3 +192,37 @@ body.has-banner .wx-page.hours-page.hp-seven { --rpad: 1.3; --val: 2.9; --dayb: 
 .status-banner.sb-roll-wait .sb-text { transform: translateY(110%); opacity: 0; transition: none; }
 .status-banner.sb-roll-wait .sb-art { translate: 0 30%; opacity: 0; transition: none; }
 @media (prefers-reduced-motion: reduce) { .status-banner, .status-banner .sb-text, .status-banner .sb-art { transition: none !important; } }
+
+/* ---------- 1.24: "Meetings coming up" page (Luke's pick A, Dec 28 2026) ---------- */
+/* meetings on the Clerk's calendar with no agenda posted yet; status.js sets --k so it fits */
+body.wx-on:has(.slide.on .cu-page) .status-banner.sb-weather { display: flex; }
+.wx-page.cu-page {
+  background: #F5F2EC; color: #142424; justify-content: center; overflow: hidden;
+  --k: 1;
+  gap: calc(var(--u) * 2 * var(--k));
+  padding: calc(var(--u) * 3 * var(--k)) calc(var(--u) * 5);
+}
+.wx-page.cu-page > * { flex-shrink: 0; }
+.cu-chip { background: #00505A; color: #fff; border-radius: calc(var(--u) * 0.9); font-weight: 700; letter-spacing: 0.14em;
+  font-size: calc(var(--u) * 2.4 * var(--k)); padding: calc(var(--u) * 0.9 * var(--k)) calc(var(--u) * 2.4 * var(--k)); }
+.cu-head { margin: 0; font-family: "Electrolize", sans-serif; font-weight: 400; color: #193C3C; line-height: 1.05;
+  font-size: calc(var(--u) * 8.5 * var(--k)); white-space: nowrap; }
+.cu-sub { font-weight: 600; line-height: 1.3; font-size: calc(var(--u) * 3.1 * var(--k)); margin-bottom: calc(var(--u) * 1 * var(--k)); }
+.cu-list { width: 100%; background: #fff; border: 1px solid #D9E1DF; border-radius: calc(var(--u) * 1.4); overflow: hidden; text-align: left; }
+.cu-row { display: grid; grid-template-columns: calc(var(--u) * 15.7 * var(--k)) minmax(0, 1fr); align-items: center;
+  column-gap: calc(var(--u) * 2.8 * var(--k)); padding: calc(var(--u) * 2.6 * var(--k)) calc(var(--u) * 3.1);
+  border-top: 1px solid #E6ECEA; }
+.cu-row:first-child { border-top-color: transparent; }
+.cu-date { border: calc(var(--u) * 0.28) solid #00505A; border-radius: calc(var(--u) * 1.3); text-align: center; color: #00505A;
+  padding: calc(var(--u) * 0.9 * var(--k)) 0; line-height: 1.15; }
+.cu-date span { display: block; font-weight: 700; letter-spacing: 0.1em; font-size: calc(var(--u) * 2.4 * var(--k)); }
+.cu-date b { display: block; font-family: "Electrolize", sans-serif; font-weight: 400; color: #142424; line-height: 1;
+  font-size: calc(var(--u) * 5.9 * var(--k)); }
+.cu-name { font-weight: 700; line-height: 1.15; font-size: calc(var(--u) * 3.7 * var(--k)); overflow-wrap: anywhere; }
+.cu-when { color: #33403F; line-height: 1.3; font-size: calc(var(--u) * 3 * var(--k)); margin-top: calc(var(--u) * 0.5 * var(--k)); }
+.cu-tag { display: inline-block; margin-top: calc(var(--u) * 1.1 * var(--k)); background: #F2E9CC; color: #5A4A12; font-weight: 700;
+  letter-spacing: 0.07em; border-radius: calc(var(--u) * 0.75); font-size: calc(var(--u) * 2 * var(--k));
+  padding: calc(var(--u) * 0.45 * var(--k)) calc(var(--u) * 1.3 * var(--k)); }
+.cu-note { color: #33403F; line-height: 1.4; font-size: calc(var(--u) * 2.8 * var(--k)); margin-top: calc(var(--u) * 1 * var(--k)); }
+.cu-note div, .cu-phone { white-space: nowrap; }
+.cu-phone { font-weight: 600; color: #193C3C; font-size: calc(var(--u) * 3.1 * var(--k)); }

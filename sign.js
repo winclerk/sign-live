@@ -3,7 +3,7 @@
    page of every posted document. No internet needed here: everything is local. */
 (function () {
   "use strict";
-  window.SIGN_VERSION = "1.23 week's hours on the Clerk Hub, after 1.22 software version on the Clerk Hub, after 1.21 hours page 20 seconds, after 1.20 zoomed documents centered, after 1.19 hours page redrawn, documents zoomed to the printed part, after 1.18 phone under the hours, note last, after 1.17 notices take turns, after 1.16 holiday icons and line limits, after 1.15 week's hours from the Clerk Hub, after 1.14 closure banner lines and a QR code for each document (after 1.13 shared clock with the web view)";
+  window.SIGN_VERSION = "1.24 meetings coming up page, after 1.23 week's hours on the Clerk Hub, after 1.22 software version on the Clerk Hub, after 1.21 hours page 20 seconds, after 1.20 zoomed documents centered, after 1.19 hours page redrawn, documents zoomed to the printed part, after 1.18 phone under the hours, note last, after 1.17 notices take turns, after 1.16 holiday icons and line limits, after 1.15 week's hours from the Clerk Hub, after 1.14 closure banner lines and a QR code for each document (after 1.13 shared clock with the web view)";
 
   var PLAYLIST_URL = "playlist.json";
   var CHECK_MS = 60 * 1000;            // look for new content every minute
@@ -512,9 +512,9 @@
 
   function updateFooter(s) {
     // bottom right, top to bottom: Page x of y / Posting x of y / Updated ...
-    if (s && !s.item) s = s.kind === "wx" ? { wx: true, hours: !!s.hours } : null;   // weather or hours page, or clock screen: no posting
+    if (s && !s.item) s = s.kind === "wx" ? { wx: true, hours: !!s.hours, coming: !!s.coming } : null;   // weather or hours page, or clock screen: no posting
     $("pageCount").textContent = s && s.pageCount > 1 ? "Page " + s.pageNo + " of " + s.pageCount : "";
-    $("counter").textContent = s && s.wx ? (s.hours ? "Town Hall Hours" : "Town Hall notice") : s && s.itemCount > 1 ? "Posting " + s.itemPos + " of " + s.itemCount : "";
+    $("counter").textContent = s && s.wx ? (s.hours ? "Town Hall Hours" : s.coming ? "Meetings coming up" : "Town Hall notice") : s && s.itemCount > 1 ? "Posting " + s.itemPos + " of " + s.itemCount : "";
     var checked = status && status.checked ? new Date(status.checked) : null;
     $("updated").textContent = checked && !isNaN(checked) ? "Updated " + fmtShort(checked) + ", " + fmtTime(checked) : "";
     // QR code: opens this exact document when there is one, otherwise the portal
